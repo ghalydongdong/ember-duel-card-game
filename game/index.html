@@ -1,0 +1,39 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Ember Duel</title>
+<style>body{margin:0;font-family:Georgia,serif;background:radial-gradient(circle at 50% 35%,#7a2d16,#2b0f08 70%);color:#ffe9c9;text-align:center}
+h1{font-size:64px;margin:28px 0 4px;letter-spacing:3px}.sub{opacity:.85}
+.row{display:flex;justify-content:center;gap:14px;margin:22px}
+.card{width:104px;height:148px;background:linear-gradient(160deg,#fff8ea,#f3d9ae);color:#3a1c0d;border-radius:14px;box-shadow:0 10px 24px #0009;position:relative;cursor:pointer;border:3px solid #b96a2e}
+.card b{position:absolute;top:8px;left:10px;font-size:26px}.card span{position:absolute;inset:0;display:grid;place-items:center;font-size:52px}
+.card small{position:absolute;bottom:8px;right:10px;font-size:15px}
+.opp{background:linear-gradient(160deg,#5b2333,#2e1220);color:#ffd9a0;cursor:default}
+.sel{outline:4px solid #ffd34d;transform:translateY(-12px)}
+button{background:#ffd34d;border:0;padding:14px 34px;font-size:20px;border-radius:999px;cursor:pointer;font-family:inherit}
+#hud{font-size:24px}.big{font-size:72px;margin-top:120px}</style></head><body>
+<div id="app"></div>
+<script>
+const suits=['♠','♥','♦','♣'],names={11:'J',12:'Q',13:'K',14:'A'};
+let deck,hand,opp,life=20,olife=20,sel=-1,round=1,msg='';
+function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function start(){deck=shuffle([]);for(let s=0;s<4;s++)for(let v=2;v<=14;v++)deck.push({v,s:suits[s]});
+hand=deck.splice(0,5);opp=deck.splice(0,5);life=olife=20;round=1;sel=-1;msg='Pick a card, then Strike. Higher card deals the difference.';draw()}
+function card(c,cls,i){return `<div class="card ${cls} ${i===sel?'sel':''}" onclick="pick(${i})"><b>${names[c.v]||c.v}${c.s}</b><span>${c.s}</span><small>power ${c.v}</small></div>`}
+function draw(){document.getElementById('app').innerHTML=`<h1>EMBER DUEL</h1><div class="sub">Round ${round} · a five-card duel of nerve</div>
+<div id="hud">Opponent life <b>${olife}</b> &nbsp;·&nbsp; Your life <b>${life}</b></div>
+<div class="row">${opp.map(c=>card(c,'opp',-1)).join('')}</div><div>${msg}</div>
+<div class="row">${hand.map((c,i)=>card(c,'',i)).join('')}</div>
+<button onclick="strike()">Strike</button> <button onclick="start()">New duel</button>`}
+function pick(i){if(i>=0){sel=i;draw()}}
+function strike(){if(sel<0){msg='Choose one of your cards first.';draw();return}
+let oi=Math.floor(Math.random()*opp.length),a=hand.splice(sel,1)[0],b=opp.splice(oi,1)[0];sel=-1;
+if(a.v>b.v){olife-=a.v-b.v;msg=`Your ${names[a.v]||a.v}${a.s} beats ${names[b.v]||b.v}${b.s} — opponent loses ${a.v-b.v} life.`}
+else if(b.v>a.v){life-=b.v-a.v;msg=`Opponent ${names[b.v]||b.v}${b.s} beats your ${names[a.v]||a.v}${a.s} — you lose ${b.v-a.v} life.`}
+else msg='Cards clash equal — nobody bleeds.';
+if(deck.length){hand.push(deck.pop());opp.push(deck.pop())}round++;
+if(olife<=0)return end(true);if(life<=0||!hand.length)return end(life>olife);draw()}
+function end(w){document.getElementById('app').innerHTML=`<div class="big">${w?'VICTORY':'DEFEAT'}</div><p>Final life — you ${Math.max(life,0)} · opponent ${Math.max(olife,0)}</p><button onclick="start()">Play again</button>`}
+const q=new URLSearchParams(location.search).get('shot');
+if(q==='title'){document.getElementById('app').innerHTML=`<div class="big">EMBER DUEL</div><p>Five cards. One rival. Every strike costs somebody life.</p><button onclick="start()">Begin the duel</button>`}
+else if(q==='win'){life=9;olife=0;end(true)}
+else if(q==='loss'){life=0;olife=12;end(false)}
+else start();
+</script></body></html>
